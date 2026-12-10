@@ -1,0 +1,765 @@
+/* ============================================================
+   对话优先公司驾驶舱 · 右侧「公司态势栏」+ 待决审批卡片
+   ------------------------------------------------------------
+   只使用全站设计令牌（tokens.css），不新增视觉语言；深色/浅色主题
+   由 `--bg* / --text* / --border* / --ok / --warn / --up` 自动适配。
+   类名前缀：
+   - `.cq-rail*`       右栏（CompanyRail.vue）
+   - `.cq-approval-*`  审批卡片（CompanyApprovalCard.vue，可被 AiTab 内联复用）
+   卡片自己 import 本文件，因此单独渲染也有样式；宽度完全由父容器决定，
+   内部用 flex + container query + media query 自适应窄栏。
+   ============================================================ */
+
+/* ───────────────────────── 右栏骨架 ───────────────────────── */
+
+.cq-rail {
+  --rail-pad: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: var(--rail-pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+  color: var(--text);
+  container: cq-rail / inline-size;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.cq-rail::-webkit-scrollbar { width: 8px; height: 8px; }
+.cq-rail::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  background-clip: content-box;
+}
+.cq-rail::-webkit-scrollbar-track { background: transparent; }
+
+.cq-rail__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ───────────────────────── 区块 / 标题 ───────────────────────── */
+
+.cq-rail__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--border-soft);
+}
+.cq-rail__section:last-of-type {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.cq-rail__section--decisions { gap: var(--sp-3); }
+.cq-rail__section--nav { gap: var(--sp-3); }
+
+.cq-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.cq-rail__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+.cq-rail__title > .icon { color: var(--text-faint); }
+
+.cq-rail__refresh { flex: none; }
+
+/* 页内错误 banner（复用 company.css 的 .cq-banner，仅收窄内边距） */
+.cq-rail__banner {
+  align-items: flex-start;
+  padding: var(--sp-2) var(--sp-3);
+}
+.cq-rail__banner .ui-btn { flex: none; }
+
+/* 次级提示（读取降级 / 静默） */
+.cq-rail__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.cq-rail__note > .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn);
+}
+.cq-rail__note--muted {
+  border-color: var(--border-soft);
+  background: var(--bg-raised);
+}
+.cq-rail__note--muted > .icon { color: var(--text-faint); }
+
+/* ───────────────────────── 待决列表 / 空态 ───────────────────────── */
+
+.cq-rail__approvals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.cq-rail__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: var(--sp-5) var(--sp-3);
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius-md);
+  color: var(--text-faint);
+  text-align: center;
+}
+.cq-rail__empty > .icon { color: var(--text-faint); }
+.cq-rail__empty-title {
+  margin: 0;
+  color: var(--text-sub);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.cq-rail__empty-hint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.cq-rail__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+}
+.cq-rail__foot-hint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  word-break: break-word;
+}
+.cq-rail__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cq-rail__link:hover { text-decoration: underline; }
+.cq-rail__link:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ───────────────────────── 公司状态 ───────────────────────── */
+
+.cq-rail__status {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+}
+
+.cq-rail__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.cq-rail__k {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.cq-rail__v {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cq-rail__detail {
+  max-width: 100%;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  font-weight: 400;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.cq-rail__mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-sub);
+  word-break: break-all;
+}
+
+.cq-rail__status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+/* 状态圆点：颜色由所在行/自身 tone class 决定 */
+.cq-rail__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border-strong) 26%, transparent);
+}
+.cq-rail__dot.is-ok,
+.cq-rail__status-inline.is-ok .cq-rail__dot { background: var(--ok); }
+.cq-rail__dot.is-warn,
+.cq-rail__status-inline.is-warn .cq-rail__dot { background: var(--warn); }
+.cq-rail__dot.is-bad,
+.cq-rail__status-inline.is-bad .cq-rail__dot { background: var(--up); }
+.cq-rail__dot.is-critical,
+.cq-rail__status-inline.is-critical .cq-rail__dot { background: var(--up); }
+.cq-rail__dot.is-info,
+.cq-rail__status-inline.is-info .cq-rail__dot { background: var(--info); }
+.cq-rail__dot.is-gold,
+.cq-rail__status-inline.is-gold .cq-rail__dot { background: var(--gold); }
+.cq-rail__dot.is-muted,
+.cq-rail__status-inline.is-muted .cq-rail__dot { background: var(--text-faint); }
+.cq-rail__dot.is-unknown,
+.cq-rail__status-inline.is-unknown .cq-rail__dot { background: var(--text-faint); }
+
+.cq-rail__status-inline.is-ok { color: var(--ok); }
+.cq-rail__status-inline.is-warn { color: var(--warn); }
+.cq-rail__status-inline.is-bad { color: var(--up); }
+.cq-rail__status-inline.is-critical { color: var(--up); }
+.cq-rail__status-inline.is-info { color: var(--info); }
+.cq-rail__status-inline.is-gold { color: var(--gold); }
+.cq-rail__status-inline.is-muted,
+.cq-rail__status-inline.is-unknown { color: var(--text-sub); }
+
+.cq-rail__v .is-warn { color: var(--warn); font-weight: 600; }
+.cq-rail__v .is-bad { color: var(--up); font-weight: 700; }
+.cq-rail__v .is-ok { color: var(--ok); font-weight: 600; }
+
+/* ───────────────────────── 资金簿 ───────────────────────── */
+
+.cq-rail__books {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cq-rail__book {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.cq-rail__book:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+.cq-rail__book:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+.cq-rail__book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.cq-rail__book-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cq-rail__book-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-3);
+  min-width: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.cq-rail__book-nums b {
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+/* ───────────────────────── 告警 ───────────────────────── */
+
+.cq-rail__alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cq-rail__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  width: 100%;
+  min-width: 0;
+  padding: 6px var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.cq-rail__alert:hover {
+  border-color: var(--border-soft);
+  background: var(--bg-hover);
+}
+.cq-rail__alert:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 1px;
+}
+.cq-rail__alert .cq-rail__dot { margin-top: 5px; }
+
+.cq-rail__alert-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.cq-rail__alert-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-sub);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cq-rail__alert.is-unread .cq-rail__alert-title {
+  color: var(--text);
+  font-weight: 600;
+}
+.cq-rail__alert-meta {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.cq-rail__unread {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.cq-rail__more {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: var(--fs-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.cq-rail__more:hover { text-decoration: underline; }
+.cq-rail__more:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ───────────────────────── 快速入口 ───────────────────────── */
+
+.cq-rail__nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.cq-rail__nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px var(--sp-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text-sub);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.cq-rail__nav-btn > .icon { flex: none; color: var(--text-faint); }
+.cq-rail__nav-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.cq-rail__nav-btn:hover > .icon { color: var(--text-sub); }
+.cq-rail__nav-btn:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+.cq-rail__disclaimer {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+/* ============================================================
+   待决审批卡片
+   ============================================================ */
+
+.cq-approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warn) 6%, var(--bg-panel));
+  color: var(--text);
+  transition: border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.cq-approval-card:hover {
+  border-color: var(--border-strong);
+  border-left-color: var(--warn);
+}
+.cq-approval-card.is-answered {
+  border-left-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 5%, var(--bg-panel));
+}
+.cq-approval-card.is-answered:hover { border-left-color: var(--ok); }
+/* 非「待决」回复（防御性）不伪装成待办：去黄条、退回普通卡片色 */
+.cq-approval-card.is-static {
+  border-left-color: var(--border-strong);
+  background: var(--bg-panel);
+}
+.cq-approval-card.is-static:hover { border-left-color: var(--border-strong); }
+.cq-approval-card.is-sending { opacity: 0.9; }
+.cq-approval-card--compact {
+  gap: 5px;
+  padding: var(--sp-2) var(--sp-3);
+}
+/* 紧凑卡片（右栏/聊天置顶）省掉按钮旁的长提示：表单内仍保留完整说明 */
+.cq-approval-card--compact .cq-approval-card__act .cq-approval-card__hint {
+  display: none;
+}
+
+/* 卡片头：类型 / 会话 / 工单 / 角色 / 来源 / 相对时间 */
+.cq-approval-card__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+  min-width: 0;
+}
+.cq-approval-card__kind { font-weight: 600; }
+.cq-approval-card__conv {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-sub);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cq-approval-card__ticket {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cq-approval-card__time {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+/* 正文：默认 3 行，展开看全文（保留换行） */
+.cq-approval-card__text {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.cq-approval-card__text.is-clamped {
+  max-height: 4.95em; /* 1.65 × 3 行 */
+  overflow: hidden;
+}
+
+.cq-approval-card__toggle {
+  align-self: flex-start;
+  margin: -2px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.cq-approval-card__toggle:hover { text-decoration: underline; }
+.cq-approval-card__toggle:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* 已答复：展示原文 + 状态，不再提供提交入口 */
+.cq-approval-card__answer {
+  min-width: 0;
+  margin-top: 2px;
+  padding: 6px var(--sp-2);
+  border-left: 2px solid color-mix(in srgb, var(--ok) 70%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ok) 7%, transparent);
+}
+.cq-approval-card__answer-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+  min-width: 0;
+}
+.cq-approval-card__at {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.cq-approval-card__answer-text {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* 作答入口 / 提示 */
+.cq-approval-card__act {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--sp-2);
+  min-width: 0;
+}
+.cq-approval-card__hint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+/* 内联表单 */
+.cq-approval-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  padding-top: var(--sp-2);
+  border-top: 1px dashed var(--border-soft);
+}
+.cq-approval-card__label {
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.cq-approval-card__textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 72px;
+  max-height: 220px;
+  resize: vertical;
+}
+.cq-approval-card__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-2);
+  min-width: 0;
+}
+.cq-approval-card__foot-hint {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+.cq-approval-card__count {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-family: var(--font-num);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cq-approval-card__count.is-over {
+  color: var(--up);
+  font-weight: 600;
+}
+.cq-approval-card__over {
+  margin: 0;
+  color: var(--up);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.cq-approval-card__error {
+  margin: 0;
+  color: var(--up);
+  line-height: 1.5;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────────────────── 窄栏自适应 ───────────────────────── */
+
+@container cq-rail (max-width: 320px) {
+  .cq-rail__nav { grid-template-columns: 1fr; }
+  .cq-rail__row { flex-wrap: wrap; gap: 2px var(--sp-2); }
+  .cq-rail__v {
+    align-items: flex-start;
+    width: 100%;
+    text-align: left;
+  }
+  .cq-rail__foot { align-items: flex-start; }
+  .cq-approval-card__time { margin-left: 0; }
+  .cq-approval-card__count {
+    width: 100%;
+    margin-left: 0;
+    text-align: right;
+  }
+}
+
+@media (max-width: 900px) {
+  .cq-rail { --rail-pad: var(--sp-3); }
+  .cq-rail__nav { grid-template-columns: 1fr; }
+  .cq-rail__row { flex-wrap: wrap; gap: 2px var(--sp-2); }
+  .cq-rail__v {
+    align-items: flex-start;
+    width: 100%;
+    text-align: left;
+  }
+}
+
+@media (max-width: 560px) {
+  .cq-rail { padding: var(--sp-3); }
+  .cq-approval-card { padding: var(--sp-2) var(--sp-3); }
+  .cq-approval-card__time { margin-left: 0; }
+  .cq-approval-card__count {
+    width: 100%;
+    margin-left: 0;
+    text-align: right;
+  }
+  .cq-approval-card__textarea { min-height: 96px; }
+  .cq-rail__refresh { padding: 0 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-rail,
+  .cq-approval-card,
+  .cq-rail__book,
+  .cq-rail__alert,
+  .cq-rail__nav-btn {
+    transition: none;
+  }
+}

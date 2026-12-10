@@ -1,0 +1,264 @@
+/* ============================================================
+   Company 页壳 —— 「公司对话」优先的公司驾驶舱（2026-11 改版）
+   ------------------------------------------------------------
+   职责边界（只做 shell，不碰内容）：
+   · 页头 / 次级 tab 条 / 对话双栏（聊天主区 + 右侧公司态势栏）
+   · 态势栏折叠、窄屏改抽屉
+   · 非对话 tab 的内容区（.cq-pane）与页脚
+
+   ⚠️ 本文件**不定义** AiTab 内部（`.cq-ai-*`，见 company.css）与
+   CompanyRail 内部（组件自带样式）；只给它们的根节点提供布局槽位。
+
+   全高约定：首页第一版面 = 对话，整页高度锁在
+   `100vh - 顶栏 - 页面上下内边距`，聊天区与态势栏各自内部滚动。
+   ============================================================ */
+
+/* 页根（AppPage 根节点）：全宽、不收缩 */
+.cq-page {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 对话 tab：锁定整页高度，页面本身不滚，滚动交给聊天区 / 态势栏 */
+.cq-page--chat {
+  height: calc(100vh - var(--titlebar-h) - 2 * var(--pad-page));
+  height: calc(100dvh - var(--titlebar-h) - 2 * var(--pad-page));
+  min-height: 420px;
+  overflow: hidden;
+}
+
+/* 页壳：唯一子元素，自己管纵向节奏（避开 AppPage 的全局 section-gap） */
+.cq-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  min-width: 0;
+}
+.cq-shell--chat {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---- 紧凑页头：公司名 + 运行时状态 + 未读告警 + 操作 ---- */
+.cq-pagehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  flex: 0 0 auto;
+  min-height: 32px;
+  min-width: 0;
+}
+.cq-pagehead__id {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cq-pagehead__name {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.cq-pagehead__tag {
+  padding: 1px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.cq-pagehead .cq-pagehead__chip {
+  height: 24px;
+  padding: 0 10px;
+}
+.cq-pagehead__alerts {
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.cq-pagehead__alerts:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.cq-pagehead__silence { white-space: nowrap; }
+.cq-pagehead__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+/* 态势栏开关的「开启」态：金色描边，和侧边导航的激活语言一致 */
+.cq-pagehead__actions .is-on {
+  border-color: color-mix(in srgb, var(--gold) 48%, var(--border));
+  color: var(--gold);
+}
+
+/* ---- 次级 tab 条：对话在前；横向滚动（窄屏可横滑） ---- */
+.cq-tabbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  min-width: 0;
+  border-bottom: 1px solid var(--border-soft);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.cq-tabbar::-webkit-scrollbar { display: none; }
+.cq-tabbar__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
+}
+/* 激活态下划线：两端淡出的金色渐变线（与 PageToolbar 同一语言） */
+.cq-tabbar__tab::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent-line);
+  opacity: 0;
+  transform: scaleX(0.55);
+  transform-origin: center;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease-out);
+}
+.cq-tabbar__tab:hover { color: var(--text); }
+.cq-tabbar__tab:hover::after { opacity: 0.45; transform: scaleX(0.8); }
+.cq-tabbar__tab.is-active { color: var(--text); font-weight: 600; }
+.cq-tabbar__tab.is-active::after { opacity: 1; transform: scaleX(1); }
+.cq-tabbar__badge {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-soft);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* ---- 对话双栏：中间聊天主区（flex:1） + 右侧公司态势栏（320–380px） ---- */
+.cq-chat-shell {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-3);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.cq-chat-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  /* 兜底：AiTab 尚未全高化时聊天区自身可滚（全高化后不会产生滚动） */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 态势栏：宽度由页壳给（320–380px），配色/内边距/滚动由 CompanyRail 自己的 .cq-rail 负责。
+   折叠 = 父组件摘掉 `.is-open`（组件保持挂载，避免重新拉取待决） */
+.cq-chat-rail {
+  flex: 0 0 clamp(320px, 26vw, 380px);
+  width: clamp(320px, 26vw, 380px);
+  min-width: 0;
+  min-height: 0;
+}
+.cq-chat-rail:not(.is-open) { display: none; }
+/* 窄屏抽屉的遮罩：宽屏永不出现 */
+.cq-rail-mask { display: none; }
+
+/* ---- 非对话 tab 的内容区 / 页脚 ---- */
+.cq-pane { padding: var(--sp-5); }
+.cq-pagefoot {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+/* ---- 窄屏（<1100px）：态势栏从常驻栏改为右侧抽屉 ---- */
+@media (max-width: 1099px) {
+  .cq-chat-rail.is-open {
+    position: fixed;
+    top: var(--titlebar-h);
+    right: 0;
+    bottom: 0;
+    z-index: 61;
+    width: min(380px, 92vw);
+    flex-basis: auto;
+    max-height: none;
+    height: auto;
+    border-radius: 0;
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.38);
+  }
+  .cq-rail-mask {
+    display: block;
+    position: fixed;
+    inset: var(--titlebar-h) 0 0 0;
+    z-index: 60;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+  /* 窄屏高度紧张：给聊天区让位，不因 min-height 把整页顶出视口 */
+  .cq-page--chat { min-height: 0; }
+}
+
+/* ---- 手机（<720px）：页头进一步压缩，只留图标 + 关键状态 ---- */
+@media (max-width: 720px) {
+  .cq-pagehead__tag,
+  .cq-pagehead__silence { display: none; }
+  .cq-pagehead__btn-text { display: none; }
+  .cq-pagehead__actions { gap: var(--sp-1); }
+  .cq-pagehead__name { font-size: var(--fs-lg); }
+  .cq-tabbar__tab { padding: 0 9px; font-size: var(--fs-xs); }
+  .cq-pane { padding: var(--sp-3); }
+}
+
+/* ---- 对话模式：tab 行右侧的「态势」入口（页头在对话页隐藏） ---- */
+.cq-tabbar__spacer { flex: 1 1 auto; }
+.cq-tabbar__rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 28px;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.cq-tabbar__rail:hover { color: var(--text); border-color: var(--border-strong); }
+.cq-tabbar__rail.is-on {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-soft));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}

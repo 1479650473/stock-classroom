@@ -1,0 +1,483 @@
+/* ============================================================
+   Base — reset + globals, all reading design tokens.
+   ============================================================ */
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden; /* app shell manages scroll */
+  user-select: none;
+}
+
+input, textarea, [contenteditable] { user-select: text; }
+
+a { color: var(--accent); text-decoration: none; }
+button { font-family: inherit; }
+
+/* numbers read better in a tabular/mono-ish face (仪器感: 等宽+轻微字距) */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+::selection { background: var(--sel-bg); color: var(--sel-fg); }
+
+/* up/down helpers (A股: 涨红跌绿) */
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--text-faint); }
+
+/* generic card */
+.card {
+  background: linear-gradient(180deg, var(--card-top), var(--card-mid) 55%, var(--card-bot));
+  border: 1px solid var(--card-border);
+  border-top-color: var(--card-border-top);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.card.hoverable:hover {
+  border-color: var(--card-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+.card.hoverable { transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+
+/* 顶部发丝高光（渐变边框技法：mask-composite 只留 1px 亮边） */
+.hairline-top { position: relative; }
+.hairline-top::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 55%, transparent) 50%, transparent);
+  pointer-events: none;
+}
+/* 毛玻璃面（顶栏/抽屉/浮层） */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+/* muted text */
+.muted { color: var(--text-sub); }
+.faint { color: var(--text-faint); }
+.mono { font-family: var(--font-mono); }
+.gold { color: var(--gold); }
+
+/* generic table polish (页面自建 .tbl 均受益: 财务数字 tabular 对齐) */
+.tbl th {
+  font-size: var(--fs-kicker, 10.5px);
+  font-weight: 600;
+  /* 表头做成"终端标签"：小字号 + 拉开字距，和正文明确分层 */
+  letter-spacing: var(--tracking-kicker, 0.09em);
+  text-transform: uppercase;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--hairline);
+  /* 表头下再加一道极淡的金色，呼应全站发丝线签名 */
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--gold) 12%, transparent);
+}
+.tbl td {
+  font-variant-numeric: tabular-nums;
+}
+.tbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--glass);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+}
+.tbl tbody tr {
+  position: relative;
+  transition: background var(--dur-fast) var(--ease);
+  /* 行入场级联：只级联前 12 行（见 motion.css 的说明 —— 长表全量级联会像"下雨"）。
+     关键帧与延迟表都在动效层，这里只挂上去，保证所有 .tbl 自动受益。 */
+  animation: m-row-in 0.3s var(--ease-out) backwards;
+}
+.tbl tbody tr:nth-child(1)  { animation-delay: 0ms; }
+.tbl tbody tr:nth-child(2)  { animation-delay: 18ms; }
+.tbl tbody tr:nth-child(3)  { animation-delay: 36ms; }
+.tbl tbody tr:nth-child(4)  { animation-delay: 54ms; }
+.tbl tbody tr:nth-child(5)  { animation-delay: 72ms; }
+.tbl tbody tr:nth-child(6)  { animation-delay: 90ms; }
+.tbl tbody tr:nth-child(7)  { animation-delay: 108ms; }
+.tbl tbody tr:nth-child(8)  { animation-delay: 126ms; }
+.tbl tbody tr:nth-child(9)  { animation-delay: 144ms; }
+.tbl tbody tr:nth-child(10) { animation-delay: 162ms; }
+.tbl tbody tr:nth-child(11) { animation-delay: 180ms; }
+.tbl tbody tr:nth-child(12) { animation-delay: 198ms; }
+.tbl tbody tr:nth-child(n + 13) { animation: none; }
+:root[data-motion='reduced'] .tbl tbody tr { animation: none; }
+.tbl tbody tr:nth-child(even) { background: var(--row-alt); }
+.tbl tbody tr:hover { background: var(--bg-hover); }
+/* 行悬停时左侧亮起一道金色竖线 —— 与标题记号同源，形成统一的"金线"语言 */
+.tbl tbody tr { box-shadow: inset 2px 0 0 transparent; }
+.tbl tbody tr:hover { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--gold) 70%, transparent); }
+.tbl tbody tr:hover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, var(--gold) 45%, transparent);
+}
+
+/* focus ring */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--radius-sm); }
+
+/* utility layout */
+.row { display: flex; align-items: center; }
+.col { display: flex; flex-direction: column; }
+.grow { flex: 1; min-width: 0; }
+.between { justify-content: space-between; }
+.center { align-items: center; justify-content: center; }
+
+/* ============================================================
+   v6 UI primitives — 统一控件，新页面必须复用
+   ============================================================ */
+
+/* 输入控件 */
+.ui-input,
+.ui-select,
+.ui-textarea {
+  height: var(--control-h);
+  width: 100%;
+  padding: 0 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.ui-textarea { height: auto; padding: 8px 10px; line-height: 1.6; resize: vertical; }
+.ui-input:hover, .ui-select:hover, .ui-textarea:hover { border-color: var(--border-strong); }
+.ui-input, .ui-select, .ui-textarea {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.ui-input:focus, .ui-select:focus, .ui-textarea:focus {
+  border-color: var(--gold);
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 3px var(--ring-gold);
+}
+::placeholder { color: var(--text-faint); opacity: 1; }
+.ui-input:disabled, .ui-select:disabled, .ui-textarea:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-input.num, .ui-select.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.ui-input--sm, .ui-select--sm { height: var(--control-h-sm); font-size: var(--fs-sm); }
+
+/* 按钮 */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--control-h);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease);
+}
+.ui-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-1);
+}
+.ui-btn:active:not(:disabled) { transform: translateY(0) scale(0.985); box-shadow: none; }
+.ui-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.ui-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ui-btn--primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 88%, #fff) 0%, var(--gold) 60%, color-mix(in srgb, var(--gold) 88%, #000) 100%);
+  border-color: color-mix(in srgb, var(--gold) 70%, var(--border-strong));
+  color: var(--on-gold);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.ui-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold-hover) 88%, #fff) 0%, var(--gold-hover) 60%, color-mix(in srgb, var(--gold-hover) 88%, #000) 100%);
+  border-color: var(--gold-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), var(--glow-gold);
+}
+.ui-btn--ghost { background: transparent; border-color: transparent; color: var(--text-sub); }
+.ui-btn--ghost:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: transparent; }
+.ui-btn--danger { background: transparent; border-color: var(--up); color: var(--up); }
+.ui-btn--danger:hover:not(:disabled) { background: var(--up); color: #fff; }
+.ui-btn--sm { height: var(--control-h-sm); padding: 0 10px; font-size: var(--fs-sm); }
+.ui-btn--icon { width: var(--control-h); padding: 0; }
+.ui-btn--icon.ui-btn--sm { width: var(--control-h-sm); }
+
+/* 标签 / 徒章 */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-overlay);
+  color: var(--text-sub);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ui-chip--up { background: color-mix(in srgb, var(--up) 16%, transparent); color: var(--up); }
+.ui-chip--down { background: color-mix(in srgb, var(--down) 16%, transparent); color: var(--down); }
+.ui-chip--gold { background: var(--gold-dim); color: var(--gold); }
+
+/* 分隔线 */
+.ui-divider { height: 1px; background: var(--border-soft); border: 0; margin: var(--sp-4) 0; }
+
+/* ============================================================
+   页面级区块骨架（全站共用，各页不要再自己写 .metrics / .cols）
+   ============================================================ */
+
+/* 指标面板：一格一个指标，整体像"仪表盘"而不是散落的数字。
+   ⚠️ 2026-10-18 修：原来格子底色是 `--bg` 42% 叠在近白卡片上，**亮色主题下几乎看不见**
+   （截图验证：整排数字像一块平面，靠竖线分隔）。现在改成"容器压暗 + 格子提亮"的
+   对比关系：亮色主题 = 粉底上的白格；深色主题 = 深底上的浅格。两者都成立。 */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: color-mix(in srgb, var(--bg) 90%, var(--bg-panel));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  position: relative;
+  box-shadow: var(--elev-1);
+}
+.metrics::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--accent-line);
+  opacity: .55;
+  pointer-events: none;
+}
+.metrics > * {
+  padding: var(--sp-4) var(--sp-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline-soft);
+  box-shadow: var(--elev-1);
+  transition: background var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease),
+              transform var(--dur) var(--ease-out),
+              box-shadow var(--dur) var(--ease-out);
+}
+.metrics > *:hover {
+  border-color: color-mix(in srgb, var(--gold) 38%, var(--hairline));
+  transform: translateY(var(--lift, -2px));
+  box-shadow: var(--elev-2);
+}
+:root[data-motion='reduced'] .metrics > *:hover { transform: none; }
+
+/* 两列内容区（左宽右窄），窄屏自动堆叠 */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: var(--section-gap);
+}
+.cols--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1080px) {
+  .cols, .cols--even { grid-template-columns: 1fr; }
+}
+
+/* 小标题（面板内分区标题） */
+.sub-title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-sub);
+}
+
+/* 列表行统一悬停（工作台关注/自选、回放日列表等） */
+.row-hover {
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.row-hover:hover { background: var(--bg-hover); }
+
+/* 列表入场：给容器加 .stagger 即可，子项按顺序淡入上移（最多 10 项，避免长表拖沓） */
+@keyframes list-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.stagger > * { animation: list-in 0.34s var(--ease-out) backwards; }
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; }
+.stagger > *:nth-child(3) { animation-delay: 60ms; }
+.stagger > *:nth-child(4) { animation-delay: 90ms; }
+.stagger > *:nth-child(5) { animation-delay: 120ms; }
+.stagger > *:nth-child(6) { animation-delay: 150ms; }
+.stagger > *:nth-child(7) { animation-delay: 180ms; }
+.stagger > *:nth-child(8) { animation-delay: 210ms; }
+.stagger > *:nth-child(9) { animation-delay: 240ms; }
+.stagger > *:nth-child(n + 10) { animation-delay: 270ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > * { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* ============================================================
+   v7 精修层（2026-09-16）：环境光 / 网格底纹 / 数字闪动 / 进度条
+   技法参考 Uiverse.io（galaxy 素材库，MIT）—— 已全部改写成主题变量。
+   ============================================================ */
+
+/* 页面环境光：顶部一层极淡的径向光，给数据面增加纵深 */
+.content-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 320px;
+  background: radial-gradient(120% 100% at 50% 0%, var(--grid-line) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 网格底纹（面板/空状态背景） */
+.bg-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+.bg-dots {
+  background-image: radial-gradient(var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+
+/* 数据更新闪动 */
+@keyframes flash-update {
+  from { background: var(--flash); }
+  to { background: transparent; }
+}
+.flash { animation: flash-update 0.9s var(--ease-out); }
+
+/* 细进度条（任务中心/耗时操作），可带柔光 */
+.bar {
+  position: relative;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-overlay);
+  overflow: hidden;
+}
+.bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 70%, transparent), var(--gold));
+  transition: width var(--dur) var(--ease-out);
+}
+.bar--glow .bar__fill { box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 55%, transparent); }
+.bar--indeterminate .bar__fill {
+  width: 38%;
+  animation: bar-slide 1.5s var(--ease) infinite;
+}
+@keyframes bar-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+/* 骨架屏（统一入口，替代各处自制） */
+.skel {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--bg-overlay) 25%, var(--bg-hover) 37%, var(--bg-overlay) 63%);
+  background-size: 400% 100%;
+  animation: skel-shimmer 1.4s ease infinite;
+}
+@keyframes skel-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel, .bar--indeterminate .bar__fill, .flash { animation: none; }
+}
+
+/* 悬浮提示（纯 CSS，见 components/ui/Tooltip.vue） */
+.tip {
+  position: relative;
+}
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  padding: 5px 9px;
+  max-width: 260px;
+  width: max-content;
+  background: var(--bg-overlay);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  white-space: pre-line;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-out);
+  z-index: 60;
+}
+.tip:hover::after, .tip:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============================================================
+   行内图标操作（表格行操作、卡片角标操作）
+   用法：<button class="icon-action tip" data-tip="卖出"><Icon name="close" /></button>
+   ============================================================ */
+.icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.icon-action:hover {
+  background: var(--bg-overlay);
+  border-color: var(--border-soft);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.icon-action:active { transform: translateY(0) scale(0.96); }
+.icon-action:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.icon-action--up:hover { color: var(--up); border-color: color-mix(in srgb, var(--up) 40%, transparent); }
+.icon-action--down:hover { color: var(--down); border-color: color-mix(in srgb, var(--down) 40%, transparent); }
+.icon-action--gold:hover { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, transparent); }
+.icon-action--danger:hover { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); background: color-mix(in srgb, var(--up) 12%, transparent); }
+/* 行操作组：hover 才浮出（由 DataTable 的 hoverActions 控制容器透明度） */
+.icon-actions { display: inline-flex; align-items: center; gap: 4px; }

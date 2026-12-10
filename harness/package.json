@@ -1,0 +1,11 @@
+{
+  "name": "stock-classroom-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Native harness engine for stock-classroom (copied/adapted from DeepSeek Harness reference source, MIT).",
+  "scripts": {
+    "start": "node src/main.ts",
+    "check": "node --check src/main.ts 2>nul || echo 'node --check does not understand TS; run the engine instead'"
+  }
+}

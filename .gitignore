@@ -1,0 +1,112 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Environment
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project data (runtime SQLite databases — never commit)
+data/
+
+# Temp & debug files
+/_fix_*.py
+/_test_*.py
+/_test_*.png
+/_build_*.py
+/_cleanup.py
+/_*.py
+/_*.png
+
+# Logs
+scripts/logs/
+*.log
+
+# Packaging
+package/__pycache__/
+package/dist/
+package/build/
+package/build_api/
+# 发布封装产物（scripts/build_release.py 生成：主程序 + 117MB sidecar + 可选的 789MB 运行时）
+release/
+
+# User settings (contains API key)
+backend/configs/settings.json
+
+# OS
+Thumbs.db
+.DS_Store
+
+# SQLite WAL files
+*.db-shm
+*.db-wal
+
+# 根目录误建的数据库文件（脚本 cwd 写错时会产生，如误跑的 sqlite3.connect("kline.db")）
+/*.db
+/*.db-journal
+
+# flow cockpit 运行时产物
+_chain_result.json
+_run_chain.py
+_flow_server.log
+_gen_paper.py
+paper_run.json
+_gen_paper_multi.py
+paper_runs.json
+.update-venv/
+
+# 运行期产物：数据库体检报告、修复回滚清单、DataHub 资产缓存（可随时重建，不入库）
+output/
+.tdx-venv/
+
+# Tauri 安装版内置资源的暂存目录（scripts/stage_tauri_resources.py 生成；
+# 789MB 运行时 + 107MB 插件，仅供 `cargo tauri build --config` 打包用，不入库）
+web/src-tauri/resources/
+
+# Web frontend (node_modules / build output — never commit)
+web/node_modules/
+web/dist/
+web/src-tauri/target/
+
+# web 构建产物/临时
+_build/
+scripts/*.xml
+
+# 一次性探测/试验脚本的固定目录（2026-10-12 约定）
+# 用**目录级**规则而不是 `scripts/_*.py`：后者会静默吞掉将来 scripts/_utils.py
+# 之类"有引用"的模块（看不见的漏提交）。历史遗留的 13 个探测脚本已移出仓库到
+# E:\小光工作区备份\stock-classroom_scratch_archive\
+scripts/scratch/
+
+# DB maintenance run artifacts (weekly reports)
+output/db_maintenance/
+
+# Alpha 页截图中间产物（scripts/shot_alpha.py 生成；只提交语义化命名的）
+docs/screenshots/alpha/seg_*.png
+
+# 运行期缓存（news 摘要等；可随时重建，不入库）
+backend/cache/
+
+# 凭据/密钥（永不入库；本地配置用 settings.json 或环境变量）
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+credentials*.json
+credentials*.yaml
+credentials*.yml
+token*.json
+model_providers.json

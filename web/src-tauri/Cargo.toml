@@ -1,0 +1,33 @@
+[package]
+name = "stock-classroom"
+version = "5.4.0"
+description = "股票教室 · A股量化工作台"
+authors = ["you"]
+edition = "2021"
+
+[lib]
+name = "stock_classroom_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["unstable", "tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# 桌面增强：单实例 / 窗口位置记忆 / 开机自启 / 系统通知
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-notification = "2"
+
+[profile.release]
+# 成熟软件的体积/启动优化：链接期优化 + 去符号 + 体积优先
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = true
+panic = "abort"

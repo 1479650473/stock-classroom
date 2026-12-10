@@ -1,0 +1,500 @@
+/* ============================================================
+   Alpha Lab — 研究台视觉语言（仅本功能使用）
+   ------------------------------------------------------------
+   与站内其他页面共用设计令牌（颜色/间距/圆角/字体），但**表达方式不同**：
+     · 研究文档气质：细发丝分隔、编号章节、等宽公式、密度更高的数据表
+     · 双强调色：--purple（研究/AI）+ --gold（全站签名金线）
+     · 克制的"终端感"：公式与数字一律等宽，标签一律字距拉开的小字
+   所有类名加 `alp-` 前缀，避免影响其它页面。
+   ============================================================ */
+
+/* ---- 基础排版 ---- */
+.alp-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.alp-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.alp-sub { font-size: var(--fs-sm); color: var(--text-sub); }
+.alp-faint { font-size: var(--fs-xs); color: var(--text-faint); }
+.alp-hair { height: 1px; background: var(--border-soft); border: 0; margin: 0; }
+
+/* ---- 语气色（研究结论的正/负/警告/中性）---- */
+.alp-tone-neg { color: var(--down); }
+.alp-tone-pos { color: var(--up); }
+.alp-tone-warn { color: var(--warn); }
+.alp-tone-neutral { color: var(--text-sub); }
+.alp-tone-accent { color: var(--accent); }
+
+/* ---- 顶部身份区（hero）---- */
+.alp-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(1100px 240px at 8% -10%, color-mix(in srgb, var(--purple) 16%, transparent), transparent 62%),
+    radial-gradient(900px 220px at 92% 0%, color-mix(in srgb, var(--gold) 13%, transparent), transparent 60%),
+    var(--surface-grad, var(--bg-panel));
+  padding: var(--sp-5);
+}
+/* 背景网格：让"研究台/坐标纸"的气质出来，但极淡 */
+.alp-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(120% 90% at 20% 0%, #000 10%, transparent 78%);
+  pointer-events: none;
+}
+/* 顶部金线：与全站 SectionCard 同一语言 */
+.alp-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent,
+    color-mix(in srgb, var(--gold) 62%, transparent) 30%,
+    color-mix(in srgb, var(--purple) 46%, transparent) 62%, transparent 88%);
+  pointer-events: none;
+}
+.alp-hero > * { position: relative; }
+
+.alp-hero__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.alp-hero__title {
+  margin: 6px 0 0;
+  font-size: clamp(20px, 2.2vw, 27px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.alp-hero__verdict {
+  margin: 10px 0 0;
+  font-size: var(--fs-md);
+  color: var(--text-sub);
+  max-width: 76ch;
+  line-height: 1.65;
+}
+.alp-hero__next {
+  margin: 8px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+  max-width: 88ch;
+  line-height: 1.6;
+}
+
+/* 状态药丸 */
+.alp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.alp-pill--frozen {
+  color: var(--purple);
+  background: color-mix(in srgb, var(--purple) 14%, transparent);
+  border-color: color-mix(in srgb, var(--purple) 32%, transparent);
+}
+.alp-pill--neg {
+  color: var(--down);
+  background: color-mix(in srgb, var(--down) 13%, transparent);
+  border-color: color-mix(in srgb, var(--down) 30%, transparent);
+}
+.alp-pill--warn {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 13%, transparent);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+}
+.alp-pill--gold {
+  color: var(--gold);
+  background: var(--gold-dim);
+  border-color: color-mix(in srgb, var(--gold) 32%, transparent);
+}
+.alp-pill--neutral {
+  color: var(--text-sub);
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+
+/* hero 指标条 */
+.alp-hero__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0;
+  margin-top: var(--sp-4);
+  border-top: 1px solid var(--border-soft);
+}
+.alp-hero__stats .alp-stat { padding: var(--sp-3) var(--sp-4) var(--sp-2) 0; }
+.alp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.alp-stat__label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.alp-stat__value {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.alp-stat__note { font-size: 11px; color: var(--text-faint); }
+
+/* 红线提示 */
+.alp-redlines {
+  margin-top: var(--sp-4);
+  border-top: 1px dashed var(--border-soft);
+  padding-top: var(--sp-3);
+  display: grid;
+  gap: 4px;
+}
+.alp-redline {
+  display: flex;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-sub);
+  line-height: 1.55;
+}
+.alp-redline__mark {
+  flex: none;
+  color: var(--warn);
+  font-weight: 700;
+  font-family: var(--font-num);
+}
+
+/* ---- 章节标题（带编号）---- */
+.alp-sec {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: var(--sp-3);
+}
+.alp-sec__idx {
+  font-family: var(--font-num);
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+  padding-top: 2px;
+}
+.alp-sec__title { font-size: var(--fs-md); font-weight: 650; letter-spacing: -0.01em; }
+.alp-sec__desc { font-size: var(--fs-xs); color: var(--text-faint); }
+
+/* ---- 结论卡片 ---- */
+.alp-concl {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: var(--sp-4);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.alp-concl:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+.alp-concl__head { display: flex; align-items: center; gap: 8px; }
+.alp-concl__title { font-size: var(--fs-md); font-weight: 650; line-height: 1.35; }
+.alp-concl__detail {
+  font-size: var(--fs-sm);
+  color: var(--text-sub);
+  line-height: 1.65;
+}
+.alp-concl__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-soft);
+  flex-wrap: wrap;
+}
+.alp-concl__src { font-size: 11px; color: var(--text-faint); font-family: var(--font-mono); }
+
+/* ---- 判定横幅 ---- */
+.alp-verdict {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-left-width: 2px;
+  background: var(--bg-raised);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+.alp-verdict--neg { border-left-color: var(--down); background: color-mix(in srgb, var(--down) 7%, var(--bg-raised)); }
+.alp-verdict--warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 7%, var(--bg-raised)); }
+.alp-verdict--pos { border-left-color: var(--up); background: color-mix(in srgb, var(--up) 7%, var(--bg-raised)); }
+.alp-verdict--info { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg-raised)); }
+.alp-verdict b { color: var(--text); font-weight: 650; }
+
+/* ---- 公式 ---- */
+.alp-formula {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+  word-break: break-word;
+  letter-spacing: -0.01em;
+}
+.alp-formula--sm { font-size: 11px; }
+.alp-formula--lg { font-size: 13px; }
+.alp-formula__op { color: var(--accent); }
+.alp-formula__feat { color: var(--text); }
+.alp-formula__num { color: var(--gold); }
+.alp-formula__paren { color: var(--text-faint); }
+
+/* 公式块（可点击/可选中） */
+.alp-formula-box {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.alp-formula-box:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: var(--bg-hover);
+}
+
+/* ---- 指标条（研究的"标尺"）---- */
+.alp-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg);
+}
+.alp-metric {
+  flex: 1 1 88px;
+  min-width: 88px;
+  padding: 7px 10px;
+  border-right: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.alp-metric:last-child { border-right: 0; }
+.alp-metric__k { font-size: 10px; color: var(--text-faint); letter-spacing: 0.06em; }
+.alp-metric__v {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+/* ---- 小表格（结论性对账表，不是数据大表）---- */
+.alp-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.alp-table th, .alp-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+.alp-table th {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--bg);
+}
+.alp-table td.num, .alp-table th.num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.alp-table tbody tr:hover { background: var(--bg-hover); }
+.alp-table tbody tr:last-child td { border-bottom: 0; }
+.alp-table caption {
+  caption-side: bottom;
+  padding-top: 6px;
+  font-size: 11px;
+  color: var(--text-faint);
+  text-align: left;
+}
+
+/* ---- 网格布局 ---- */
+.alp-grid { display: grid; gap: var(--sp-4); }
+.alp-grid--2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.alp-grid--3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.alp-grid--4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+/* ---- 面板（比 SectionCard 更扁平：研究文档感）---- */
+.alp-panel {
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+.alp-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  flex-wrap: wrap;
+}
+.alp-panel__body { padding: var(--sp-4); }
+.alp-panel__body--flush { padding: 0; }
+
+/* ---- 工具行 ---- */
+.alp-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.alp-tools .ui-input, .alp-tools .ui-select { height: var(--control-h-sm); font-size: var(--fs-sm); }
+
+/* ---- 滚动容器 ---- */
+.alp-scroll { overflow: auto; }
+.alp-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.alp-scroll::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 4px; }
+.alp-scroll::-webkit-scrollbar-thumb:hover { background: var(--scroll-hover); }
+
+/* ---- 标签 ---- */
+.alp-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-sub);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.alp-tag--purple {
+  color: var(--purple);
+  border-color: color-mix(in srgb, var(--purple) 30%, transparent);
+  background: color-mix(in srgb, var(--purple) 12%, transparent);
+}
+.alp-tag--gold {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 30%, transparent);
+  background: var(--gold-dim);
+}
+.alp-tag--neg {
+  color: var(--down);
+  border-color: color-mix(in srgb, var(--down) 28%, transparent);
+  background: color-mix(in srgb, var(--down) 10%, transparent);
+}
+.alp-tag--warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 28%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+
+/* ---- 图例 ---- */
+.alp-legend { display: flex; gap: var(--sp-3); flex-wrap: wrap; font-size: 11px; color: var(--text-sub); }
+.alp-legend__dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+/* ---- 源码定位块 ---- */
+.alp-src {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-sub);
+  background: var(--bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.55;
+}
+.alp-src__hit { color: var(--warn); font-weight: 650; }
+
+/* ---- 空/错误态 ---- */
+.alp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: var(--sp-6);
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+/* ---- 文档列表 ---- */
+.alp-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.alp-doc:last-child { border-bottom: 0; }
+.alp-doc:hover { background: var(--bg-hover); }
+.alp-doc__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.alp-doc__title { font-size: var(--fs-sm); font-weight: 650; }
+.alp-doc__path { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-faint); word-break: break-all; }
+.alp-doc__sum { font-size: 11.5px; color: var(--text-sub); line-height: 1.5; }
+
+/* ---- 抽屉内容 ---- */
+.alp-drawer { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4); }
+
+/* ---- 动画：进入/滚动揭示 ---- */
+@keyframes alp-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.alp-in { animation: alp-rise var(--dur-slow) var(--ease-out) both; }
+.alp-in-2 { animation-delay: 70ms; }
+.alp-in-3 { animation-delay: 140ms; }
+:root[data-motion='reduced'] .alp-in { animation: none; }
+
+/* 数字等宽高亮（配合 --up/--down 语义） */
+.alp-big {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
