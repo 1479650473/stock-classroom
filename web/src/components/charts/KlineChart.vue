@@ -358,7 +358,7 @@ function init() {
       background: { color: 'transparent' },
       textColor: textColor(),
       fontSize: 11,
-      attributionLogo: false,
+      attributionLogo: true,
     },
     grid: {
       vertLines: { color: gridColor() },
